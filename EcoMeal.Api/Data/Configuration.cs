@@ -91,7 +91,7 @@ namespace EcoMeal.Api.Data
                 .HasForeignKey(o => o.PackageID)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            builder.Property(o => o.Quantitiy);
+            builder.Property(o => o.Quantity);
         }
     }
 

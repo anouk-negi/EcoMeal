@@ -48,6 +48,7 @@ namespace EcoMeal.Api.Data
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IAuthenticationService, AuthenticationService>();
             services.AddScoped<IPackageService, PackageService>();
+            services.AddScoped<IOrderService, OrderService>();
 
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>

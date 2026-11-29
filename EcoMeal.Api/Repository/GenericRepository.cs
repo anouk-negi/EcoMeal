@@ -25,20 +25,19 @@ namespace EcoMeal.Api.Repository
             return await _dbSet.FindAsync(id);
         }
 
-        public async Task InsertAsync(T Entity)
+        public async Task AddAsync(T Entity)
         {
             await _dbSet.AddAsync(Entity);
         }
 
-        public async Task UpdateAsync(T Entity)
+        public async Task Update(T Entity)
         {
 
             _dbSet.Update(Entity);
         }
 
-        public async Task DeleteAsync(Guid id)
+        public async Task Delete(T entity)
         {
-            var entity = await _dbSet.FindAsync(id);
             if(entity != null)
             {
                 _dbSet.Remove(entity);

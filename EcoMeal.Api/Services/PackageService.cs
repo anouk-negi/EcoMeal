@@ -73,7 +73,7 @@ namespace EcoMeal.Api.Services
                 ImageURL = dto.ImageURL
             };
 
-            await _unitOfWork.PackageRepository.InsertAsync(entity);
+            await _unitOfWork.PackageRepository.AddAsync(entity);
             await _unitOfWork.Save();
 
             var business = await _unitOfWork.BusinessRepository.GetByIdAsync(entity.BusinessID);
@@ -101,7 +101,7 @@ namespace EcoMeal.Api.Services
             existing.PickupEnd = dto.PickupEnd;
             existing.ImageURL = dto.ImageURL;
 
-            _unitOfWork.PackageRepository.UpdateAsync(existing);
+            _unitOfWork.PackageRepository.Update(existing);
             await _unitOfWork.Save();
             return true;
         }
@@ -112,7 +112,7 @@ namespace EcoMeal.Api.Services
             if (existing is null)
                 return false;
 
-            _unitOfWork.PackageRepository.DeleteAsync(id);
+            _unitOfWork.PackageRepository.Delete(existing);
             await _unitOfWork.Save();
             return true;
         }

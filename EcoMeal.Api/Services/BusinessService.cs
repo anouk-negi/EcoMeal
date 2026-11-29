@@ -49,7 +49,7 @@ namespace EcoMeal.Api.Services
                 BusinessTypeID = businessDto.BusinessType
             };
 
-            await _businessRepository.InsertAsync(business);
+            await _businessRepository.AddAsync(business);
         }
     }
 }
