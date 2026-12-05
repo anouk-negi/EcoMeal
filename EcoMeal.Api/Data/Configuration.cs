@@ -118,7 +118,7 @@ namespace EcoMeal.Api.Data
             builder.Property(p => p.Price)
                 .IsRequired();
 
-            builder.Property(p => p.AvailableQuantitity)
+            builder.Property(p => p.AvailableQuantity)
                 .IsRequired()
                 .HasDefaultValue(1);
 

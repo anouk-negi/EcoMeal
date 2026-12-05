@@ -3,13 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PackageModel } from '../Models/package-model';
 import { CreatePackageRequest } from '../Models/create-package-model';
+import { API_BASE_URL } from '../app/api-config';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PackageService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'https://localhost:7273/api/packages';;
+  private readonly apiUrl = `${API_BASE_URL}/packages`;
 
   getPackages(filters?: {
     businessId?: string;

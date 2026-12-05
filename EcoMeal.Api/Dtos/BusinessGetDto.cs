@@ -8,5 +8,6 @@
         public string? Address { get; set; }
         public string? ImageURL { get; set; }
         public Guid BusinessTypeID { get; set; }
+        public string? BusinessTypeName { get; set; }
     }
 }

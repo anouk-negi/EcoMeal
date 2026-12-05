@@ -18,10 +18,10 @@ namespace EcoMeal.Api.Controllers
             _orderService = orderService;
         }
 
-        [HttpGet("my")]
-        public async Task<ActionResult<IEnumerable<OrderGetDto>>> GetMyOrders([FromQuery] Guid? userId = null)
+        [HttpGet("cart")]
+        public async Task<ActionResult<IEnumerable<OrderGetDto>>> Get()
         {
-            var resolvedUserId = ResolveUserId(userId);
+            var resolvedUserId = ResolveUserId();
             if (resolvedUserId == Guid.Empty)
                 return BadRequest(new { message = "User ID could not be resolved." });
 
@@ -29,7 +29,7 @@ namespace EcoMeal.Api.Controllers
             return Ok(orders);
         }
 
-        [HttpGet("{orderId}")]
+        [HttpGet("{orderId:guid}")]
         public async Task<ActionResult<OrderGetDto>> GetById(Guid orderId)
         {
             var order = await _orderService.GetOrderByIdAsync(orderId);
@@ -41,7 +41,8 @@ namespace EcoMeal.Api.Controllers
         {
             try
             {
-                var userId = ResolveUserId(dto.UserID);
+                var userId = ResolveUserId();
+                if (userId == Guid.Empty) return Unauthorized();
                 var order = await _orderService.AddPackageToCartAsync(userId, dto);
                 return Ok(order);
             }
@@ -62,35 +63,80 @@ namespace EcoMeal.Api.Controllers
         [HttpPatch("package-quantity")]
         public async Task<ActionResult<OrderGetDto>> UpdatePackageQuantity([FromBody] UpdateOrderPackageQuantityDto dto)
         {
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty) return Unauthorized();
+
             try
             {
-                var updated = await _orderService.UpdatePackageQuantityAsync(dto);
-                return updated is null ? NotFound() : Ok(updated);
+                var updated = await _orderService.UpdatePackageQuantityAsync(userId, dto);
+                return updated is null ? NoContent() : Ok(updated);  
             }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            catch (UnauthorizedAccessException) { return Forbid(); }
+            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            catch (ArgumentException ex) { return NotFound(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpDelete("{orderId}")]
         public async Task<IActionResult> Cancel(Guid orderId)
         {
-            var cancelled = await _orderService.CancelOrderAsync(orderId);
-            return cancelled ? NoContent() : NotFound();
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty) return Unauthorized();
+
+            try
+            {
+                var cancelled = await _orderService.CancelOrderAsync(userId, orderId);
+                return cancelled ? NoContent() : NotFound();
+            }
+            catch (UnauthorizedAccessException) { return Forbid(); }
+            catch (ArgumentException ex) { return NotFound(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
-        private Guid ResolveUserId(Guid? explicitUserId)
+        [HttpPost("{orderId:guid}/complete")]
+        public async Task<ActionResult<OrderGetDto>> CompleteOrder(Guid orderId)
         {
-            if (explicitUserId.HasValue && explicitUserId.Value != Guid.Empty)
-                return explicitUserId.Value;
+            if (orderId == Guid.Empty)
+            {
+                ModelState.AddModelError(nameof(orderId), "OrderID cannot be empty.");
+                return ValidationProblem(ModelState);
+            }
 
-            var claimVal = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? User.FindFirstValue("sub")
-                ?? User.FindFirstValue("userId")
-                ?? User.FindFirstValue("id");
+            try
+            {
+                var userId = ResolveUserId();
+                var completed = await _orderService.CompleteOrderAsync(userId,orderId);
+                return completed is null ? NotFound() : Ok(completed);
+            }
+            catch(UnauthorizedAccessException) { return Forbid(); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return ValidationProblem(ModelState);
+            }
+        }
 
-            return Guid.TryParse(claimVal, out var parsed) ? parsed : Guid.Empty;
+        [HttpPost("{orderId:guid}/place")]
+        public async Task<ActionResult<OrderGetDto>> PlaceOrder(Guid orderId)
+        {
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty)
+                return Unauthorized();
+
+            try
+            {
+                var placed = await _orderService.PlaceOrderAsync(orderId, userId);
+                return placed is null ? NotFound() : Ok(placed);
+            }
+            catch (UnauthorizedAccessException) { return Forbid(); }
+            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
+        }
+
+        private Guid ResolveUserId()
+        {
+            var claimVal = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            return Guid.TryParse(claimVal, out var id) ? id : Guid.Empty;
         }
     }
 }

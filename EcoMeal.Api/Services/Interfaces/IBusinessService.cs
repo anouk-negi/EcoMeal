@@ -7,6 +7,7 @@ namespace EcoMeal.Api.Services.Interfaces
     public interface IBusinessService
     {
         Task<IEnumerable<BusinessGetDto>> GetAllBusinesses();
+        Task<BusinessGetDto?> GetBusinessByIdAsync(Guid id);
         Task AddBusinessAsync(BusinessPostDto businessDto);
     }
 }

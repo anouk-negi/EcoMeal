@@ -7,7 +7,9 @@ namespace EcoMeal.Api.Services.Interfaces
         Task<IEnumerable<OrderGetDto>> GetOrdersByUserAsync(Guid userId);
         Task<OrderGetDto?> GetOrderByIdAsync(Guid orderId);
         Task<OrderGetDto> AddPackageToCartAsync(Guid authenticatedUserId, AddPackageToOrderDto dto);
-        Task<OrderGetDto?> UpdatePackageQuantityAsync(UpdateOrderPackageQuantityDto dto);
-        Task<bool> CancelOrderAsync(Guid orderId);
+        Task<OrderGetDto?> UpdatePackageQuantityAsync(Guid userId, UpdateOrderPackageQuantityDto dto);
+        Task<bool> CancelOrderAsync(Guid userId, Guid orderId);
+        Task<OrderGetDto?> CompleteOrderAsync(Guid userId, Guid orderId);
+        Task<OrderGetDto?> PlaceOrderAsync(Guid orderId, Guid userId);
     }
 }

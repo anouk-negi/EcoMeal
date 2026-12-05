@@ -11,7 +11,13 @@
   } @else {
     <div class="card-grid">
       @for (business of businesses; track business.id || business.ID) {
-        <div class="card">
+        <div
+          class="card clickable"
+          role="link"
+          tabindex="0"
+          (click)="openDetails(business.id || business.ID)"
+          (keydown.enter)="openDetails(business.id || business.ID)"
+        >
           <div class="card-image-wrapper">
             <img 
               [src]="business.imageURL || business.ImageURL || 'https://via.placeholder.com/400x200?text=EcoMeal'" 

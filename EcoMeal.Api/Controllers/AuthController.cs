@@ -13,7 +13,6 @@ namespace EcoMeal.Api.Controllers
     {
         private IAuthenticationService _authService;
 
-
         public AuthController(IAuthenticationService authService)
         {
             _authService = authService;
@@ -35,7 +34,10 @@ namespace EcoMeal.Api.Controllers
         {
             var result = await _authService.RegisterAsync(request);
             if (!result.Succeeded)
-                return BadRequest(new { errors = result.Errors });
+            {
+                var message = result.ErrorMessage ?? string.Join(" ", result.Errors ?? Array.Empty<string>());
+                return BadRequest(new { message, errors = result.Errors });
+            }
 
             return Ok(new { token = result.Token, user = result.User });
         }

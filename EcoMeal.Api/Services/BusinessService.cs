@@ -8,10 +8,14 @@ namespace EcoMeal.Api.Services
     public class BusinessService : IBusinessService
     {
         private readonly IBusinessRepository _businessRepository;
+        private readonly IBusinessTypeRepository _businessTypeRepository;
 
-        public BusinessService(IBusinessRepository businessRepository)
+        public BusinessService(
+    IBusinessRepository businessRepository,
+    IBusinessTypeRepository businessTypeRepository)
         {
             _businessRepository = businessRepository;
+            _businessTypeRepository = businessTypeRepository;
         }
 
         public async Task<IEnumerable<BusinessGetDto>> GetAllBusinesses()
@@ -36,6 +40,29 @@ namespace EcoMeal.Api.Services
                 .ToList();
 
             return dtos;
+        }
+
+        public async Task<BusinessGetDto?> GetBusinessByIdAsync(Guid id)
+        {
+            var business = await _businessRepository.GetByIdAsync(id);
+
+            if (business == null)
+            {
+                return null;
+            }
+
+            var businessType = await _businessTypeRepository.GetByIdAsync(business.BusinessTypeID);
+
+            return new BusinessGetDto
+            {
+                ID = business.ID,
+                Name = business.Name,
+                Description = business.Description,
+                Address = business.Address,
+                ImageURL = business.ImageURL,
+                BusinessTypeID = business.BusinessTypeID,
+                BusinessTypeName = businessType?.Name
+            };
         }
         public async Task AddBusinessAsync(BusinessPostDto businessDto)
         {

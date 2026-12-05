@@ -4,13 +4,14 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { AuthResponse } from '../Models/auth-response-model';
 import { User } from '../Models/user-model';
+import { API_BASE_URL } from '../app/api-config';
 
 @Injectable({
   providedIn: 'root'
 })
 
 export class AuthService {
-    private apiUrl = 'https://localhost:7273/api/auth';
+    private apiUrl = `${API_BASE_URL}/auth`;
     private currentUserSubject = new BehaviorSubject<User | null>(null);
     public currentUser$ = this.currentUserSubject.asObservable();
 

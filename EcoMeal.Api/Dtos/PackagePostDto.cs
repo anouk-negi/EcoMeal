@@ -23,7 +23,7 @@ namespace EcoMeal.Api.Dtos
 
         [Required]
         [Range(0, 100000)]
-        public int? AvailableQuantitity { get; set; }
+        public int? AvailableQuantity { get; set; }
 
         [Required]
         public DateTime PickupStart { get; set; }

@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { BusinessService } from '../../Services/business-service';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-businesses',
@@ -12,6 +13,7 @@ import { CommonModule } from '@angular/common';
 export class Businesses implements OnInit {
   public businessService = inject(BusinessService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
   public businesses: any[] = [];
 
   ngOnInit(): void {
@@ -24,4 +26,8 @@ export class Businesses implements OnInit {
       error: (err) => { console.log('Error fetching businesses', err); }
     });
   }
+
+  openDetails(id: string): void {
+  this.router.navigate(['/business', id]);
+}
 }

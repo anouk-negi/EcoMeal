@@ -34,7 +34,7 @@ namespace EcoMeal.Api.Services
                 query = query.Where(p => p.PackageTypeID == packageTypeId.Value);
 
             if (onlyAvailable)
-                query = query.Where(p => (p.AvailableQuantitity ?? 0) > 0 && p.PickupEnd >= DateTime.UtcNow);
+                query = query.Where(p => (p.AvailableQuantity ?? 0) > 0 && p.PickupEnd >= DateTime.UtcNow);
 
             return query.Select(p => MapToGetDto(
                 p,
@@ -67,7 +67,7 @@ namespace EcoMeal.Api.Services
                 Name = dto.Name,
                 Description = dto.Description,
                 Price = dto.Price,
-                AvailableQuantitity = dto.AvailableQuantitity,
+                AvailableQuantity = dto.AvailableQuantity,
                 PickupStart = dto.PickupStart,
                 PickupEnd = dto.PickupEnd,
                 ImageURL = dto.ImageURL
@@ -96,7 +96,7 @@ namespace EcoMeal.Api.Services
             existing.Name = dto.Name;
             existing.Description = dto.Description;
             existing.Price = dto.Price;
-            existing.AvailableQuantitity = dto.AvailableQuantitity;
+            existing.AvailableQuantity = dto.AvailableQuantity;
             existing.PickupStart = dto.PickupStart;
             existing.PickupEnd = dto.PickupEnd;
             existing.ImageURL = dto.ImageURL;
@@ -130,7 +130,7 @@ namespace EcoMeal.Api.Services
                 Name = p.Name,
                 Description = p.Description,
                 Price = p.Price,
-                AvailableQuantitity = p.AvailableQuantitity,
+                AvailableQuantity = p.AvailableQuantity,
                 PickupStart = p.PickupStart,
                 PickupEnd = p.PickupEnd,
                 ImageURL = p.ImageURL

@@ -10,7 +10,7 @@
         public string? Name { get; set; }
         public string? Description { get; set; }
         public float? Price { get; set; }
-        public int? AvailableQuantitity { get; set; }
+        public int? AvailableQuantity { get; set; }
         public DateTime PickupStart { get; set; }
         public DateTime PickupEnd { get; set; }
         public string? ImageURL { get; set; }

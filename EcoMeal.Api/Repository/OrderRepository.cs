@@ -12,16 +12,55 @@ namespace EcoMeal.Api.Repository
         {
         }
 
-        public async Task<IEnumerable<Order>> GetOrdersByUserIdAsync(Guid userId)
+        public async Task<IEnumerable<Order>> GetCartOrdersByUserIdAsync(Guid userId)
         {
             return await _context.Orders
                 .Include(o => o.Business)
                 .Include(o => o.Status)
                 .Include(o => o.Packages)
                     .ThenInclude(op => op.Package)
-                .Where(o => o.UserID == userId)
+                .Where(o => o.UserID == userId && o.Status != null && o.Status.Name == "Pending")
                 .ToListAsync();
         }
+        public async Task<IEnumerable<Order>> GetPlacedOrdersByUserIdAsync(Guid userId)
+        {
+            return await _context.Orders
+                .Include(o => o.Business)
+                .Include(o => o.Status)
+                .Include(o => o.Packages)
+                    .ThenInclude(op => op.Package)
+                .Where(o => o.UserID == userId && (o.Status == null || o.Status.Name != "Pending"))
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<Order>> GetBusinessIncomingOrdersAsync(Guid businessId)
+        {
+            return await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.Business)
+                .Include(o => o.Status)
+                .Include(o => o.Packages)
+                    .ThenInclude(op => op.Package)
+                .Where(o => o.BusinessID == businessId &&
+                            o.Status != null &&
+                            (o.Status.Name == "Placed" || o.Status.Name == "Confirmed"))
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<Order>> GetBusinessPastOrdersAsync(Guid businessId)
+        {
+            return await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.Business)
+                .Include(o => o.Status)
+                .Include(o => o.Packages)
+                    .ThenInclude(op => op.Package)
+                .Where(o => o.BusinessID == businessId &&
+                            o.Status != null &&
+                            (o.Status.Name == "Completed" || o.Status.Name == "PickedUp" || o.Status.Name == "Cancelled"))
+                .ToListAsync();
+        }
+
 
         public async Task<Order?> GetOrderWithDetailsByIdAsync(Guid orderId)
         {

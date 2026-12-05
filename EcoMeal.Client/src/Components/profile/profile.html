@@ -1,0 +1,236 @@
+<div class="container">
+  <div class="loading-state" *ngIf="isLoading">Loading profile...</div>
+  <div class="loading-state" *ngIf="!isLoading && !profile">Could not load your profile.</div>
+  <ng-container *ngIf="!isLoading && profile">
+    <!-- ========================================================= -->
+    <!-- CUSTOMER VIEW                                             -->
+    <!-- ========================================================= -->
+    <ng-container *ngIf="!isBusiness">
+      <div class="header">
+        <h1>{{ profile.name || 'Customer Profile' }}</h1>
+        <p>{{ profile.email }} · {{ profile.roleName || 'Customer' }}</p>
+
+        <!-- Eco-Impact & Activity Summary Cards -->
+        <div class="card-grid" style="margin-top: 1rem;">
+          <div class="card">
+            <div class="card-body">
+              <span class="card-description">Packages Rescued</span>
+              <h3 class="card-title">{{ totalPackagesRescued }}</h3>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <span class="card-description">Total Orders</span>
+              <h3 class="card-title">{{ profile.customerPastOrders.length }}</h3>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <span class="card-description">Total Spent</span>
+              <h3 class="card-title">{{ totalCustomerSpent | currency }}</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="type-section">
+        <div class="header">
+          <h2 class="type-heading">Your Orders</h2>
+          <p>Track active pickups and view your past order history.</p>
+
+          <div class="filter-bar">
+            <button
+              type="button"
+              class="filter-btn"
+              [class.active]="customerFilter === 'ALL'"
+              (click)="customerFilter = 'ALL'"
+            >
+              All ({{ profile.customerPastOrders.length }})
+            </button>
+            <button
+              type="button"
+              class="filter-btn"
+              [class.active]="customerFilter === 'ACTIVE'"
+              (click)="customerFilter = 'ACTIVE'"
+            >
+              Ready for Pickup
+            </button>
+            <button
+              type="button"
+              class="filter-btn"
+              [class.active]="customerFilter === 'PAST'"
+              (click)="customerFilter = 'PAST'"
+            >
+              Completed & Cancelled
+            </button>
+          </div>
+        </div>
+
+        <div class="loading-state" *ngIf="filteredCustomerOrders.length === 0">
+          No orders in this category yet.
+        </div>
+
+        <div class="card-grid" *ngIf="filteredCustomerOrders.length > 0">
+          <article class="card" *ngFor="let order of filteredCustomerOrders">
+            <div class="card-body">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 class="card-title">{{ order.businessName }}</h3>
+                <span class="filter-btn" style="cursor: default; padding: 0.2rem 0.65rem; font-size: 0.8rem;">
+                  {{ order.statusName }}
+                </span>
+              </div>
+
+              <p class="card-description" *ngIf="order.businessAddress">
+                {{ order.businessAddress }}
+              </p>
+
+              <div style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem;">
+                <div
+                  *ngFor="let item of order.packages"
+                  style="display: flex; justify-content: space-between; font-size: 0.9rem;"
+                >
+                  <span>{{ item.packageName }} × {{ item.quantity }}</span>
+                  <span>{{ item.unitPrice * item.quantity | currency }}</span>
+                </div>
+              </div>
+
+              <div
+                class="card-footer"
+                style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e5e7eb;"
+              >
+                <span>Total: {{ order.totalPrice | currency }}</span>
+                <button
+                  type="button"
+                  class="filter-btn"
+                  *ngIf="order.statusName?.toLowerCase() === 'completed' || order.statusName?.toLowerCase() === 'pickedup'"
+                  (click)="reorder(order)"
+                >
+                  Order Again
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ========================================================= -->
+    <!-- BUSINESS OWNER VIEW                                       -->
+    <!-- ========================================================= -->
+    <ng-container *ngIf="isBusiness">
+  <div class="header">
+    <h1>{{ profile.name }}</h1>
+    <p>{{ profile.email }} · {{ profile.businesses?.length || 0 }} businesses</p>
+  </div>
+
+  <ng-container *ngFor="let biz of profile.businesses">
+    <div class="header" style="margin-top: 2rem; border-top: 1px solid #e5e7eb; padding-top: 1rem;">
+      <h2 class="type-heading">{{ biz.name }}</h2>
+      <p>{{ biz.address }}</p>
+      <p *ngIf="biz.description">{{ biz.description }}</p>
+    </div>
+
+    <!-- Orders to serve -->
+    <section class="type-section">
+      <div class="header">
+        <h3 class="type-heading">Orders to Serve ({{ biz.pendingOrders.length }})</h3>
+        <p>Placed customer orders awaiting pickup and fulfillment.</p>
+      </div>
+
+      <div class="loading-state" *ngIf="biz.pendingOrders.length === 0">
+        No pending orders to serve right now.
+      </div>
+
+      <div class="card-grid" *ngIf="biz.pendingOrders.length > 0">
+        <article class="card" *ngFor="let order of biz.pendingOrders">
+          <div class="card-body">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h3 class="card-title">{{ order.customerName || 'Customer' }}</h3>
+              <span class="filter-btn active" style="cursor: default; padding: 0.2rem 0.65rem; font-size: 0.8rem;">
+                {{ order.statusName }}
+              </span>
+            </div>
+
+            <p class="card-description" *ngIf="order.customerEmail">{{ order.customerEmail }}</p>
+
+            <div style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem;">
+              <div *ngFor="let item of order.packages"
+                   style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                <span>{{ item.packageName }} × {{ item.quantity }}</span>
+                <span>{{ item.unitPrice * item.quantity | currency }}</span>
+              </div>
+            </div>
+
+            <div class="card-footer"
+                 style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e5e7eb;">
+              <span>Total: {{ order.totalPrice | currency }}</span>
+              <button type="button" class="filter-btn active"
+                      [disabled]="processingOrderId === order.id"
+                      (click)="markOrderAsServed(order.id)">
+                {{ processingOrderId === order.id ? 'Updating...' : 'Mark as Served' }}
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Past orders -->
+    <section class="type-section">
+      <div class="header">
+        <h3 class="type-heading">Past Orders</h3>
+        <p>Previously served and cancelled customer orders.</p>
+
+        <div class="filter-bar" *ngIf="biz.pastOrders.length > 0">
+          <button type="button" class="filter-btn"
+                  [class.active]="businessPastFilter === 'ALL'"
+                  (click)="businessPastFilter = 'ALL'">
+            All ({{ biz.pastOrders.length }})
+          </button>
+          <button type="button" class="filter-btn"
+                  [class.active]="businessPastFilter === 'Completed'"
+                  (click)="businessPastFilter = 'Completed'">
+            Completed
+          </button>
+          <button type="button" class="filter-btn"
+                  [class.active]="businessPastFilter === 'Cancelled'"
+                  (click)="businessPastFilter = 'Cancelled'">
+            Cancelled
+          </button>
+        </div>
+      </div>
+
+      <div class="loading-state" *ngIf="filteredPastOrders(biz).length === 0">
+        No past orders yet.
+      </div>
+
+      <div class="card-grid" *ngIf="filteredPastOrders(biz).length > 0">
+        <article class="card" *ngFor="let order of filteredPastOrders(biz)">
+          <div class="card-body">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h3 class="card-title">{{ order.customerName || 'Customer' }}</h3>
+              <span class="filter-btn" style="cursor: default; padding: 0.2rem 0.65rem; font-size: 0.8rem;">
+                {{ order.statusName }}
+              </span>
+            </div>
+
+            <div style="margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem;">
+              <div *ngFor="let item of order.packages"
+                   style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                <span>{{ item.packageName }} × {{ item.quantity }}</span>
+                <span>{{ item.unitPrice * item.quantity | currency }}</span>
+              </div>
+            </div>
+
+            <div class="card-footer" style="border-top: 1px solid #e5e7eb;">
+              Total ({{ order.totalQuantity }} items): {{ order.totalPrice | currency }}
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </ng-container>
+</ng-container>
+    
+  </ng-container>
+</div>

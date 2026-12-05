@@ -1,0 +1,66 @@
+<div class="container">
+  <a routerLink="/packages" class="back-link">← Back to packages</a>
+
+  @if (isLoading) {
+    <div class="state">Loading package...</div>
+  } @else if (notFound || !pkg) {
+    <div class="state">This package could not be found.</div>
+  } @else {
+    <div class="details">
+      <div class="image-wrapper">
+        <img
+          [src]="pkg.imageURL || 'https://via.placeholder.com/800x500?text=EcoMeal'"
+          [alt]="pkg.name || 'Package image'"
+        />
+      </div>
+
+      <div class="info">
+        @if (pkg.packageTypeName) {
+          <span class="type-pill">{{ pkg.packageTypeName }}</span>
+        }
+
+        <h1>{{ pkg.name || 'Unnamed Package' }}</h1>
+        <p class="business">from {{ pkg.businessName || 'Partner' }}</p>
+
+        <p class="description">{{ pkg.description || 'No description provided.' }}</p>
+
+        <dl class="facts">
+          <div>
+            <dt>Price</dt>
+            <dd>{{ pkg.price != null ? (pkg.price | currency) : 'TBD' }}</dd>
+          </div>
+          <div>
+            <dt>Available</dt>
+            <dd>{{ maxQuantity }}</dd>
+          </div>
+          <div>
+            <dt>Pickup window</dt>
+            <dd>{{ pkg.pickupStart | date: 'medium' }} – {{ pkg.pickupEnd | date: 'medium' }}</dd>
+          </div>
+        </dl>
+
+        @if (canOrder) {
+          <div class="order-row">
+            <div class="qty">
+              <button type="button" (click)="decrease()" [disabled]="quantity <= 1">−</button>
+              <span>{{ quantity }}</span>
+              <button type="button" (click)="increase()" [disabled]="quantity >= maxQuantity">+</button>
+            </div>
+
+            <button type="button" class="add-btn" [disabled]="isAdding" (click)="addToCart()">
+              {{ isAdding ? 'Adding...' : 'Add to cart · ' + (totalPrice | currency) }}
+            </button>
+          </div>
+        } @else {
+          <p class="unavailable">
+            {{ isExpired ? 'The pickup window for this package has ended.' : 'This package is sold out.' }}
+          </p>
+        }
+
+        @if (message) {
+          <p class="message" [class.error]="message.type === 'error'">{{ message.text }}</p>
+        }
+      </div>
+    </div>
+  }
+</div>

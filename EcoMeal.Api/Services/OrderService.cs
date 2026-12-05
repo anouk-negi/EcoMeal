@@ -2,7 +2,6 @@
 using EcoMeal.Api.Dtos;
 using EcoMeal.Api.Services.Interfaces;
 using EcoMeal.Api.UnitOfWork;
-using Microsoft.Identity.Client;
 
 namespace EcoMeal.Api.Services
 {
@@ -17,7 +16,7 @@ namespace EcoMeal.Api.Services
 
         public async Task<IEnumerable<OrderGetDto>> GetOrdersByUserAsync(Guid userId)
         {
-            var orders = await _unitOfWork.OrderRepository.GetOrdersByUserIdAsync(userId);
+            var orders = await _unitOfWork.OrderRepository.GetCartOrdersByUserIdAsync(userId);
             return orders.Select(MapToOrderGetDto).ToList();
         }
 
@@ -29,14 +28,8 @@ namespace EcoMeal.Api.Services
 
         public async Task<OrderGetDto> AddPackageToCartAsync(Guid authenticatedUserId, AddPackageToOrderDto dto)
         {
-            var userId = dto.UserID.Value;
 
-            if(!dto.UserID.HasValue || dto.UserID.Value == Guid.Empty)
-            {
-                userId = authenticatedUserId;
-            }
-
-            if (userId == Guid.Empty)
+            if (authenticatedUserId == Guid.Empty)
                 throw new ArgumentException("A valid UserID is required.");
 
             if (dto.Quantity <= 0)
@@ -49,11 +42,10 @@ namespace EcoMeal.Api.Services
                 throw new KeyNotFoundException($"Package '{dto.PackageID}' was not found.");
             }
 
-            var cancelledStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Cancelled");
-            var placedStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Placed");
+            var pendingStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Pending")
+                ?? throw new InvalidOperationException("'Pending' status is not configured in the database.");
 
             Order? targetOrder = null;
-
 
             //identifying corresponding order
             if (dto.OrderID.HasValue && dto.OrderID.Value != Guid.Empty)
@@ -65,36 +57,29 @@ namespace EcoMeal.Api.Services
                     throw new KeyNotFoundException($"Order '{dto.OrderID.Value}' was not found.");
                 }
 
-                if (targetOrder.UserID != userId)
+                if (targetOrder.UserID != authenticatedUserId)
                     throw new ArgumentException("This order does not belong to the current user.");
 
                 if (targetOrder.BusinessID != package.BusinessID)
                     throw new ArgumentException("An order can only contain packages from one business.");
 
-                if (cancelledStatus != null && targetOrder.StatusID == cancelledStatus.ID)
-                    throw new InvalidOperationException("Cannot add packages to a cancelled order.");
+                if (targetOrder.StatusID != pendingStatus.ID)
+                    throw new InvalidOperationException("Packages can only be added to a pending order.");
             }
             else
             {
                 targetOrder = await _unitOfWork.OrderRepository
-                    .GetPendingOrderByUserAndBusinessAsync(userId, package.BusinessID, placedStatus?.ID);
+                    .GetPendingOrderByUserAndBusinessAsync(authenticatedUserId, package.BusinessID, pendingStatus.ID);
             }
 
             if (targetOrder == null)
             {
-                var pendingStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Pending");
-
-                if(pendingStatus == null)
-                {
-                    await _unitOfWork.StatusRepository.GetByNameAsync("Active");
-                }
-
                 targetOrder = new Order
                 {
                     ID = Guid.NewGuid(),
-                    UserID = userId,
+                    UserID = authenticatedUserId,
                     BusinessID = package.BusinessID,
-                    StatusID = pendingStatus?.ID ?? Guid.Empty
+                    StatusID = pendingStatus.ID
                 };
 
                 await _unitOfWork.OrderRepository.AddAsync(targetOrder);
@@ -105,8 +90,8 @@ namespace EcoMeal.Api.Services
                 .GetByOrderAndPackageAsync(targetOrder.ID, package.ID);
 
             var desiredTotalForPackage = (existingLine?.Quantity ?? 0) + dto.Quantity;
-            var availableStock = package.AvailableQuantitity ?? 0;
-            if (availableStock < dto.Quantity)
+            var availableStock = package.AvailableQuantity ?? 0;
+            if (availableStock < desiredTotalForPackage)
                 throw new InvalidOperationException($"Only {availableStock} available for '{package.Name}'.");
 
             if (existingLine != null)
@@ -131,45 +116,51 @@ namespace EcoMeal.Api.Services
             return MapToOrderGetDto(savedOrder!);
         }
 
-        public async Task<OrderGetDto?> PlaceOrderAsync(Guid orderId)
+        public async Task<OrderGetDto?> PlaceOrderAsync(Guid orderId, Guid userId)
         {
             var order = await _unitOfWork.OrderRepository.GetOrderWithDetailsByIdAsync(orderId);
             if (order is null)
-                throw new ArgumentException("No valid order ID was provided.");
+                return null;
+
+            if (order.UserID != userId)
+                throw new UnauthorizedAccessException("This order does not belong to the current user.");
+
+            var pendingStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Pending")
+                ?? throw new InvalidOperationException("'Pending' status is not configured in the database.");
+            var placedStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Placed")
+                ?? throw new InvalidOperationException("'Placed' status is not configured in the database.");
+
+            if (order.StatusID != pendingStatus.ID)
+                throw new InvalidOperationException("Only pending orders can be placed.");
 
             if (order.Packages.Count == 0)
                 throw new InvalidOperationException("Cannot place an empty order.");
 
-            var placedStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Placed");
-
-            if (placedStatus != null && order.StatusID == placedStatus.ID)
-                throw new InvalidOperationException("Order has already been placed.");
-
             // Verify stock for all items before mutating any package
+            var packagesById = new Dictionary<Guid, Package>();
             foreach (var item in order.Packages)
             {
                 var package = item.Package ?? await _unitOfWork.PackageRepository.GetByIdAsync(item.PackageID)
                     ?? throw new KeyNotFoundException($"Package '{item.PackageID}' was not found.");
 
-                var availableStock = package.AvailableQuantitity ?? 0;
+                var availableStock = package.AvailableQuantity ?? 0;
                 if (availableStock < item.Quantity)
                     throw new InvalidOperationException(
                         $"Insufficient stock for '{package.Name}'. Requested: {item.Quantity}, Available: {availableStock}.");
+                
+                packagesById[item.PackageID] = package;
             }
 
             // Decrement stock only now that the order is being placed
             foreach (var item in order.Packages)
             {
-                var package = item.Package ?? await _unitOfWork.PackageRepository.GetByIdAsync(item.PackageID)!;
-                package.AvailableQuantitity = (package.AvailableQuantitity ?? 0) - item.Quantity;
+                var package = packagesById[item.PackageID];
+                package.AvailableQuantity = (package.AvailableQuantity ?? 0) - item.Quantity;
                 _unitOfWork.PackageRepository.Update(package);
             }
 
-            if (placedStatus != null)
-            {
-                order.StatusID = placedStatus.ID;
-                _unitOfWork.OrderRepository.Update(order);
-            }
+            order.StatusID = placedStatus.ID;
+            _unitOfWork.OrderRepository.Update(order);
 
             await _unitOfWork.Save();
 
@@ -177,11 +168,17 @@ namespace EcoMeal.Api.Services
             return refreshed is null ? null : MapToOrderGetDto(refreshed);
         }
 
-        public async Task<OrderGetDto?> UpdatePackageQuantityAsync(UpdateOrderPackageQuantityDto dto)
+        public async Task<OrderGetDto?> UpdatePackageQuantityAsync(Guid userId, UpdateOrderPackageQuantityDto dto)
         {
             var order = await _unitOfWork.OrderRepository.GetOrderWithDetailsByIdAsync(dto.OrderID);
             if (order is null)
                 throw new ArgumentException("No valid order ID was provided.");
+
+            if (order.UserID != userId)
+                throw new UnauthorizedAccessException("This order does not belong to the current user.");
+
+            if (!string.Equals(order.Status?.Name, "Pending", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Only pending orders can be edited.");
 
             var lineItem = await _unitOfWork.OrderPackageRepository
                 .GetByOrderAndPackageAsync(dto.OrderID, dto.PackageID);
@@ -189,53 +186,31 @@ namespace EcoMeal.Api.Services
             if (lineItem is null)
                 throw new ArgumentException($"No package with ID {dto.PackageID} in order {dto.OrderID}");
 
-            var package = await _unitOfWork.PackageRepository.GetByIdAsync(dto.PackageID);
-            var currentQty = lineItem.Quantity;
 
             if (dto.Quantity <= 0)
             {
-                if (package != null)
-                {
-                    package.AvailableQuantitity = (package.AvailableQuantitity ?? 0) + currentQty;
-                    _unitOfWork.PackageRepository.Update(package);
-                }
-
                 _unitOfWork.OrderPackageRepository.Delete(lineItem);
 
-                // If this was the last package in the order, cancel/remove the order
                 var remainingCount = order.Packages.Count(op => op.PackageID != dto.PackageID);
                 if (remainingCount == 0)
                 {
-                    var cancelledStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Cancelled");
-                    if (cancelledStatus != null)
-                    {
-                        order.StatusID = cancelledStatus.ID;
-                        _unitOfWork.OrderRepository.Update(order);
-                    }
-                    else
+                    var remaining = order.Packages.Count(op => op.PackageID != dto.PackageID);
+                    if (remaining == 0)
                     {
                         _unitOfWork.OrderRepository.Delete(order);
+                        await _unitOfWork.Save();
+                        return null;  
                     }
                 }
             }
             else
             {
-                var delta = dto.Quantity - currentQty;
-                if (delta > 0 && package != null)
-                {
-                    var availableStock = package.AvailableQuantitity ?? 0;
-                    if (availableStock < delta)
-                        throw new InvalidOperationException(
-                            $"Only {availableStock} additional units available for '{package.Name}'.");
+                var package = await _unitOfWork.PackageRepository.GetByIdAsync(dto.PackageID)
+                    ?? throw new KeyNotFoundException($"Package '{dto.PackageID}' was not found.");
 
-                    package.AvailableQuantitity = availableStock - delta;
-                    _unitOfWork.PackageRepository.Update(package);
-                }
-                else if (delta < 0 && package != null)
-                {
-                    package.AvailableQuantitity = (package.AvailableQuantitity ?? 0) + Math.Abs(delta);
-                    _unitOfWork.PackageRepository.Update(package);
-                }
+                if ((package.AvailableQuantity ?? 0) < dto.Quantity)
+                    throw new InvalidOperationException(
+                        $"Only {package.AvailableQuantity ?? 0} available for '{package.Name}'.");
 
                 lineItem.Quantity = dto.Quantity;
                 _unitOfWork.OrderPackageRepository.Update(lineItem);
@@ -247,36 +222,77 @@ namespace EcoMeal.Api.Services
             return refreshed is null ? null : MapToOrderGetDto(refreshed);
         }
 
-        public async Task<bool> CancelOrderAsync(Guid orderId)
+        public async Task<bool> CancelOrderAsync(Guid userId, Guid orderId)
         {
             var order = await _unitOfWork.OrderRepository.GetOrderWithDetailsByIdAsync(orderId);
             if (order is null)
                 return false;
 
-            foreach (var item in order.Packages.ToList())
-            {
-                var package = item.Package ?? await _unitOfWork.PackageRepository.GetByIdAsync(item.PackageID);
-                if (package != null)
-                {
-                    package.AvailableQuantitity = (package.AvailableQuantitity ?? 0) + item.Quantity;
-                    _unitOfWork.PackageRepository.Update(package);
-                }
-                _unitOfWork.OrderPackageRepository.Delete(item);
-            }
+            if (order.UserID != userId)
+                throw new UnauthorizedAccessException("This order does not belong to the current user.");
 
-            var cancelledStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Cancelled");
-            if (cancelledStatus != null)
+            if (IsStatus(order, "Pending"))
             {
+                foreach (var line in order.Packages.ToList())
+                    _unitOfWork.OrderPackageRepository.Delete(line);
+                _unitOfWork.OrderRepository.Delete(order);
+            }
+            else if (IsStatus(order, "Placed", "Confirmed"))
+            {
+                var cancelledStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Cancelled")
+                    ?? throw new InvalidOperationException("'Cancelled' status is not configured in the database.");
+
+                foreach (var line in order.Packages)
+                {
+                    var package = line.Package ?? await _unitOfWork.PackageRepository.GetByIdAsync(line.PackageID);
+                    if (package != null)
+                    {
+                        package.AvailableQuantity = (package.AvailableQuantity ?? 0) + line.Quantity;
+                        _unitOfWork.PackageRepository.Update(package);
+                    }
+                }
+
                 order.StatusID = cancelledStatus.ID;
                 _unitOfWork.OrderRepository.Update(order);
             }
             else
             {
-                _unitOfWork.OrderRepository.Delete(order);
+                throw new InvalidOperationException("This order can no longer be cancelled.");
             }
 
             await _unitOfWork.Save();
             return true;
+        }
+
+        private static bool IsStatus(Order order, params string[] names) =>
+    names.Any(n => string.Equals(order.Status?.Name, n, StringComparison.OrdinalIgnoreCase));
+
+        public async Task<OrderGetDto?> CompleteOrderAsync(Guid userId, Guid orderId)
+        {
+            var order = await _unitOfWork.OrderRepository.GetOrderWithDetailsByIdAsync(orderId);
+            if (order is null)
+                return null;
+
+            if (order.Business?.OwnerID != userId)
+                throw new UnauthorizedAccessException("Only the business that owns this order can complete it.");
+
+            var currentStatus = order.Status?.Name;
+            if (!string.Equals(currentStatus, "Placed", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(currentStatus, "Confirmed", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Only placed orders can be marked as completed.");
+            }
+
+            var completedStatus = await _unitOfWork.StatusRepository.GetByNameAsync("Completed")
+                ?? await _unitOfWork.StatusRepository.GetByNameAsync("PickedUp")
+                ?? throw new InvalidOperationException("Completed status is not configured in the database.");
+
+            order.StatusID = completedStatus.ID;
+            _unitOfWork.OrderRepository.Update(order);
+            await _unitOfWork.Save();
+
+            var refreshed = await _unitOfWork.OrderRepository.GetOrderWithDetailsByIdAsync(orderId);
+            return refreshed is null ? null : MapToOrderGetDto(refreshed);
         }
 
         private static OrderGetDto MapToOrderGetDto(Order order)
@@ -302,9 +318,11 @@ namespace EcoMeal.Api.Services
             {
                 OrderID = orderPackage.OrderID,
                 PackageID = orderPackage.PackageID,
+                ImageURL = orderPackage.Package?.ImageURL,
                 PackageName = orderPackage.Package?.Name,
                 UnitPrice = Convert.ToDouble(orderPackage.Package?.Price ?? 0),
-                Quantity = orderPackage.Quantity
+                Quantity = orderPackage.Quantity,
+                AvailableStock = orderPackage.Package?.AvailableQuantity ?? 0
             };
         }
 

@@ -1,0 +1,87 @@
+.container { max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  color: #1f2937;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+.back-link:hover { text-decoration: underline; }
+
+.state { padding: 2rem 0; text-align: center; color: #6b7280; }
+
+.details { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+@media (max-width: 760px) { .details { grid-template-columns: 1fr; } }
+
+.image-wrapper {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+}
+.image-wrapper img { width: 100%; display: block; object-fit: cover; aspect-ratio: 4 / 3; }
+
+.info h1 { margin: 0.4rem 0 0.75rem; color: #1f2937; }
+
+.type-pill {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #d0d7de;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.description { margin: 0 0 1.25rem; line-height: 1.5; }
+
+.facts { display: grid; gap: 0.6rem; margin: 0; }
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+.facts dt { opacity: 0.7; }
+.facts dd { margin: 0; font-weight: 500; text-align: right; }
+
+.packages-section { margin-top: 2.5rem; }
+.packages-section h2 { margin: 0 0 1rem; color: #1f2937; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+.card.clickable { cursor: pointer; }
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+}
+.card.clickable:focus-visible { outline: 2px solid #1f2937; outline-offset: 2px; }
+
+.card-image-wrapper { width: 100%; height: 160px; background: #f3f4f6; overflow: hidden; }
+.card-image { width: 100%; height: 100%; object-fit: cover; }
+
+.card-body { padding: 1.1rem; display: flex; flex-direction: column; flex-grow: 1; }
+.card-title { font-size: 1.15rem; font-weight: 600; color: #1f2937; margin: 0 0 0.5rem; }
+.card-description { font-size: 0.9rem; color: #4b5563; line-height: 1.5; margin: 0 0 1rem; flex-grow: 1; }
+
+.card-footer {
+  border-top: 1px solid #f3f4f6;
+  padding-top: 0.75rem;
+  margin-top: auto;
+  display: grid;
+  gap: 0.25rem;
+}
+.card-meta { font-size: 0.85rem; color: #6b7280; }

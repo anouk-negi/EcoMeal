@@ -7,7 +7,7 @@ export interface PackageModel {
   name?: string | null;
   description?: string | null;
   price?: number | null;
-  availableQuantitity?: number | null;
+  availableQuantity?: number | null;
   pickupStart: string;
   pickupEnd: string;
   imageURL?: string | null;

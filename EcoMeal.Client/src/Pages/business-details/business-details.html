@@ -1,0 +1,82 @@
+<div class="container">
+  <a routerLink="/business" class="back-link">← Back to businesses</a>
+
+  @if (isLoading) {
+    <div class="state">Loading business...</div>
+  } @else if (notFound || !business) {
+    <div class="state">This business could not be found.</div>
+  } @else {
+    <div class="details">
+      <div class="image-wrapper">
+        <img
+          [src]="business.imageURL || 'https://via.placeholder.com/800x500?text=EcoMeal'"
+          [alt]="business.name || 'Business image'"
+        />
+      </div>
+
+      <div class="info">
+        @if (business.businessTypeName) {
+          <span class="type-pill">{{ business.businessTypeName }}</span>
+        }
+
+        <h1>{{ business.name || 'Unnamed Business' }}</h1>
+
+        <p class="description">{{ business.description || 'No description provided.' }}</p>
+
+        <dl class="facts">
+          <div>
+            <dt>Address</dt>
+            <dd>{{ business.address || 'Not provided' }}</dd>
+          </div>
+          <div>
+            <dt>Available packages</dt>
+            <dd>{{ packagesLoading ? '...' : packages.length }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <section class="packages-section">
+      <h2>Available packages</h2>
+
+      @if (packagesLoading) {
+        <div class="state">Loading packages...</div>
+      } @else if (packages.length === 0) {
+        <div class="state">This business has no packages available right now.</div>
+      } @else {
+        <div class="card-grid">
+          @for (pkg of packages; track pkg.id) {
+            <div
+              class="card clickable"
+              role="link"
+              tabindex="0"
+              (click)="openPackage(pkg.id)"
+              (keydown.enter)="openPackage(pkg.id)"
+            >
+              <div class="card-image-wrapper">
+                <img
+                  [src]="pkg.imageURL || 'https://via.placeholder.com/400x200?text=EcoMeal'"
+                  [alt]="pkg.name || 'Package image'"
+                  class="card-image"
+                />
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">{{ pkg.name || 'Unnamed Package' }}</h3>
+                <p class="card-description">{{ pkg.description || 'No description provided.' }}</p>
+                <div class="card-footer">
+                  <span class="card-meta">
+                    {{ pkg.price != null ? (pkg.price | currency) : 'TBD' }} •
+                    {{ pkg.availableQuantity ?? 0 }} left
+                  </span>
+                  <span class="card-meta">
+                    Pickup {{ pkg.pickupStart | date: 'short' }} – {{ pkg.pickupEnd | date: 'short' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

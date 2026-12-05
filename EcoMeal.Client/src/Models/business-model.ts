@@ -1,8 +1,9 @@
 export interface Business {
-        id: number;
-        name: string;
-        descr: string;
-        address: string;
-        imageUrl: string;
-        businessTypeID:  number;
+  id: string;
+  name?: string | null;
+  description?: string | null;
+  address?: string | null;
+  imageURL?: string | null;
+  businessTypeID: string;
+  businessTypeName?: string | null;
 }

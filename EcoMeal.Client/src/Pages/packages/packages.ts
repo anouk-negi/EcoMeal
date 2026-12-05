@@ -2,6 +2,9 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PackageModel } from '../../Models/package-model';
 import { PackageService } from '../../Services/package-service';
+import { OrderService } from '../../Services/order-service';
+import { AuthService } from '../../Services/auth-service';
+import { Router } from '@angular/router';
 
 interface PackageTypeOption {
   id: string;
@@ -23,12 +26,18 @@ interface PackageGroup {
 })
 export class PackagesPage implements OnInit {
   private readonly packageService = inject(PackageService);
+  private readonly orderService = inject(OrderService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
   packages: PackageModel[] = [];
   packageTypes: PackageTypeOption[] = [];
   groupedPackages: PackageGroup[] = [];
   selectedTypeId = 'ALL';
+
+  addingId: string | null = null;
+  feedback: Record<string, { type: 'success' | 'error'; text: string }> = {};
 
   ngOnInit(): void {
     this.packageService.getPackages().subscribe({
@@ -52,6 +61,61 @@ export class PackagesPage implements OnInit {
     this.rebuildGroups();
     this.cdr.detectChanges();
   }
+
+  openDetails(id: string): void {
+    this.router.navigate(['/packages', id]);
+  }
+
+  canOrder(pkg: PackageModel): boolean {
+    return (pkg.availableQuantity ?? 0) > 0 && new Date(pkg.pickupEnd) > new Date();
+  }
+
+  unavailableReason(pkg: PackageModel): string {
+    if ((pkg.availableQuantity ?? 0) <= 0) return 'Sold out';
+    return 'Pickup ended';
+  }
+
+  addToCart(pkg: PackageModel, event: Event): void {
+    event.stopPropagation(); // don't trigger the card's navigation
+
+    if (!this.authService.isAuthenticated()) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    this.addingId = pkg.id;
+    delete this.feedback[pkg.id];
+
+    this.orderService.addPackageToCart({ packageID: pkg.id, quantity: 1 }).subscribe({
+      next: () => {
+        this.addingId = null;
+        this.showFeedback(pkg.id, 'success', 'Added to cart');
+      },
+      error: (err) => {
+        this.addingId = null;
+        if (err?.status === 401) {
+          this.router.navigate(['/login']);
+          return;
+        }
+        this.showFeedback(
+          pkg.id,
+          'error',
+          err?.error?.message || err?.error?.detail || err?.error?.title || 'Could not add to cart'
+        );
+      },
+    });
+  }
+
+  private showFeedback(id: string, type: 'success' | 'error', text: string): void {
+    this.feedback[id] = { type, text };
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      delete this.feedback[id];
+      this.cdr.detectChanges();
+    }, 3000);
+  }
+
 
   private extractPackageTypes(): void {
     const map = new Map<string, string>();

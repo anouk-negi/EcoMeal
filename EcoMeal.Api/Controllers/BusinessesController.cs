@@ -40,6 +40,16 @@ namespace EcoMeal.Api.Controllers
             }
         }
 
+        [HttpGet("{id}")]
+        public async Task<ActionResult<BusinessGetDto>> GetBusinessById(Guid id)
+        {
+            var business = await _businessService.GetBusinessByIdAsync(id);
+            if (business is null)
+                return NotFound();
+
+            return Ok(business);
+        }
+
         [HttpPost]
         public async Task<IActionResult> AddBusinessAsync([FromBody] BusinessPostDto business)
         {

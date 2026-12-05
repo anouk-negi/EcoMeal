@@ -43,27 +43,53 @@
 
         <div class="card-grid">
           @for (pkg of group.items; track pkg.id) {
-            <div class="card">
-              <div class="card-image-wrapper">
-                <img
-                  [src]="pkg.imageURL || 'https://via.placeholder.com/400x200?text=EcoMeal'"
-                  [alt]="pkg.name || 'Package image'"
-                  class="card-image"
-                />
-              </div>
-              <div class="card-body">
-                <h3 class="card-title">{{ pkg.name || 'Unnamed Package' }}</h3>
-                <p class="card-description">
-                  {{ pkg.description || 'No description provided.' }}
-                </p>
-                <div class="card-footer">
-                  <span class="card-address">
-                    {{ pkg.businessName || 'Partner' }} •
-                    {{ pkg.price != null ? (pkg.price | currency) : 'TBD' }}
-                  </span>
+            <div
+                class="card clickable"
+                role="link"
+                tabindex="0"
+                (click)="openDetails(pkg.id)"
+                (keydown.enter)="openDetails(pkg.id)"
+              >
+                <div class="card-image-wrapper">
+                  <img
+                    [src]="pkg.imageURL || 'https://via.placeholder.com/400x200?text=EcoMeal'"
+                    [alt]="pkg.name || 'Package image'"
+                    class="card-image"
+                  />
+                </div>
+                <div class="card-body">
+                  <h3 class="card-title">{{ pkg.name || 'Unnamed Package' }}</h3>
+                  <p class="card-description">
+                    {{ pkg.description || 'No description provided.' }}
+                  </p>
+
+                  <div class="card-footer">
+                    <span class="card-address">
+                      {{ pkg.businessName || 'Partner' }} •
+                      {{ pkg.price != null ? (pkg.price | currency) : 'TBD' }}
+                    </span>
+
+                    <button
+                      type="button"
+                      class="add-btn"
+                      [disabled]="!canOrder(pkg) || addingId === pkg.id"
+                      (click)="addToCart(pkg, $event)"
+                    >
+                      @if (!canOrder(pkg)) {
+                        {{ unavailableReason(pkg) }}
+                      } @else if (addingId === pkg.id) {
+                        Adding...
+                      } @else {
+                        Add to cart
+                      }
+                    </button>
+
+                    @if (feedback[pkg.id]; as fb) {
+                      <p class="feedback" [class.error]="fb.type === 'error'">{{ fb.text }}</p>
+                    }
+                  </div>
                 </div>
               </div>
-            </div>
           }
         </div>
       </section>
