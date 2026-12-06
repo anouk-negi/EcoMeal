@@ -6,4 +6,13 @@ export interface Business {
   imageURL?: string | null;
   businessTypeID: string;
   businessTypeName?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  availablePackages?: number;
+}
+
+export interface BusinessFilters {
+  search?: string;
+  businessTypeId?: string;
+  onlyAvailable?: boolean;
 }

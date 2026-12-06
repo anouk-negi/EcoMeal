@@ -1,1 +1,31 @@
-/* You can add global styles to this file, and also import other style files */
+
+.eco-filters { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
+.eco-search {
+  width: 100%; box-sizing: border-box; padding: 0.65rem 1rem;
+  border: 1px solid #d0d7de; border-radius: 999px; font-size: 1rem;
+}
+.eco-search:focus { outline: 2px solid #1f2937; outline-offset: 1px; }
+.eco-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.eco-chip {
+  padding: 0.45rem 0.9rem; border: 1px solid #d0d7de; border-radius: 999px;
+  background: #fff; cursor: pointer; font-size: 0.9rem;
+}
+.eco-chip.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+.eco-select, .eco-number {
+  padding: 0.45rem 0.7rem; border: 1px solid #d0d7de; border-radius: 8px;
+  background: #fff; font-size: 0.9rem;
+}
+.eco-number { width: 6rem; }
+.eco-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; }
+.eco-results { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #6b7280; }
+.eco-clear {
+  border: none; background: none; padding: 0; cursor: pointer;
+  color: #b91c1c; text-decoration: underline; font-size: 0.9rem;
+}
+
+.eco-map-popup { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; }
+.eco-map-popup .muted { color: #6b7280; }
+.eco-map-popup button {
+  margin-top: 0.4rem; padding: 0.35rem 0.8rem; border: none; border-radius: 999px;
+  background: #15803d; color: #fff; cursor: pointer;
+}

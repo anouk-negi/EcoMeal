@@ -20,11 +20,20 @@ namespace EcoMeal.Api.Controllers
         public async Task<ActionResult<IEnumerable<PackageGetDto>>> GetAll(
             [FromQuery] Guid? businessId,
             [FromQuery] Guid? packageTypeId,
-            [FromQuery] bool onlyAvailable = false)
+            [FromQuery] bool onlyAvailable = false,
+            [FromQuery] string? search = null,
+            [FromQuery] float? maxPrice = null)
         {
-            var items = await _packageService.GetAllAsync(businessId, packageTypeId, onlyAvailable);
+            var items = await _packageService.GetAllAsync(businessId, packageTypeId, onlyAvailable, search, maxPrice);
             return Ok(items);
         }
+
+        [HttpGet("types")]
+        public async Task<ActionResult<IEnumerable<LookupDto>>> GetPackageTypes()
+        {
+            return Ok(await _packageService.GetPackageTypesAsync());
+        }
+
 
         [HttpGet("{id}")]
         public async Task<ActionResult<PackageGetDto>> GetById(Guid id)

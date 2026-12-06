@@ -17,7 +17,9 @@ namespace EcoMeal.Api.Services
         public async Task<IEnumerable<PackageGetDto>> GetAllAsync(
             Guid? businessId = null,
             Guid? packageTypeId = null,
-            bool onlyAvailable = false)
+            bool onlyAvailable = false,
+            string? search = null,
+            float? maxPrice = null)
         {
             var packages = await _unitOfWork.PackageRepository.GetAllAsync();
             var businesses = (await _unitOfWork.BusinessRepository.GetAllAsync())
@@ -36,11 +38,34 @@ namespace EcoMeal.Api.Services
             if (onlyAvailable)
                 query = query.Where(p => (p.AvailableQuantity ?? 0) > 0 && p.PickupEnd >= DateTime.UtcNow);
 
+            if (maxPrice.HasValue)
+                query = query.Where(p => (p.Price ?? 0) <= maxPrice.Value);
+
+            var term = search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                query = query.Where(p =>
+                    ContainsText(p.Name, term) ||
+                    ContainsText(p.Description, term) ||
+                    ContainsText(businesses.GetValueOrDefault(p.BusinessID), term) ||
+                    ContainsText(packageTypes.GetValueOrDefault(p.PackageTypeID), term));
+            }
+
             return query.Select(p => MapToGetDto(
                 p,
                 businesses.GetValueOrDefault(p.BusinessID),
                 packageTypes.GetValueOrDefault(p.PackageTypeID))).ToList();
         }
+
+        public async Task<IEnumerable<LookupDto>> GetPackageTypesAsync()
+        {
+            var types = await _unitOfWork.PackageTypeRepository.GetAllAsync();
+            return types
+                .Select(t => new LookupDto { ID = t.ID, Name = t.Name })
+                .OrderBy(t => t.Name)
+                .ToList();
+        }
+
 
         public async Task<PackageGetDto?> GetByIdAsync(Guid id)
         {
@@ -135,5 +160,8 @@ namespace EcoMeal.Api.Services
                 PickupEnd = p.PickupEnd,
                 ImageURL = p.ImageURL
             };
+
+        private static bool ContainsText(string? source, string term) =>
+    source != null && source.Contains(term, StringComparison.OrdinalIgnoreCase);
     }
 }

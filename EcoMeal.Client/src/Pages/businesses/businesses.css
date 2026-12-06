@@ -108,3 +108,58 @@
   outline: 2px solid #1f2937;
   outline-offset: 2px;
 }
+
+/* ===== Map ===== */
+.map-wrapper {
+  margin-bottom: 2rem;
+}
+
+.map {
+  height: 380px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  position: relative;
+  z-index: 0; /* keeps Leaflet's internal z-indexes below the nav bar and cart dropdown */
+}
+
+.map-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* ===== Card additions ===== */
+.card.active {
+  outline: 2px solid #15803d;
+  outline-offset: 2px;
+}
+
+.type-badge {
+  align-self: flex-start;
+  margin-bottom: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 0.8rem;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.map-btn {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid #d0d7de;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.map-btn:hover {
+  background: #f3f4f6;
+}

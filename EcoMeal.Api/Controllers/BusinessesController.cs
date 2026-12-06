@@ -16,19 +16,15 @@ namespace EcoMeal.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAllBusinesses()
+        public async Task<IActionResult> GetAllBusinesses(
+            [FromQuery] string? search,
+            [FromQuery] Guid? businessTypeId,
+            [FromQuery] bool hasAvailablePackages = false)
         {
             try
             {
-                var businesses = await _businessService.GetAllBusinesses();
-                if (ModelState.IsValid)
-                {
-                    return Ok(businesses);
-                }
-                else
-                {
-                    return BadRequest(ModelState);
-                }
+                var businesses = await _businessService.GetAllBusinesses(search, businessTypeId, hasAvailablePackages);
+                return Ok(businesses);
             }
             catch (NullReferenceException)
             {
@@ -38,6 +34,12 @@ namespace EcoMeal.Api.Controllers
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        [HttpGet("types")]
+        public async Task<ActionResult<IEnumerable<LookupDto>>> GetBusinessTypes()
+        {
+            return Ok(await _businessService.GetBusinessTypesAsync());
         }
 
         [HttpGet("{id}")]

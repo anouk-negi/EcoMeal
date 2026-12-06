@@ -48,7 +48,14 @@ export class AuthService {
     }
 
     isAuthenticated(): boolean {
-        return !!this.getToken();
+        const token = this.getToken();
+        if (!token) return false;
+
+        if (this.isTokenExpired(token)) {
+            this.logout();
+            return false;
+        }
+        return true;
     }
 
     private handleAuthResponse(response: AuthResponse): void {
@@ -58,14 +65,31 @@ export class AuthService {
 
     private loadUserFromToken(): void {
         const token = this.getToken();
-        if (token) {
-        const payload = this.parseJwt(token);
-        const user: User = {
+        if (!token) return;
+
+        try {
+            if (this.isTokenExpired(token)) {
+            localStorage.removeItem('token');
+            return;
+            }
+            const payload = this.parseJwt(token);
+            const user: User = {
             id: payload.sub,
             email: payload.email,
             fullName: payload.name
-        };
-        this.currentUserSubject.next(user);
+            };
+            this.currentUserSubject.next(user);
+        } catch {
+            localStorage.removeItem('token'); // malformed token
+        }
+    }
+
+    private isTokenExpired(token: string): boolean {
+        try {
+            const { exp } = this.parseJwt(token);
+            return !!exp && Date.now() >= exp * 1000;
+        } catch {
+            return true;
         }
     }
 
