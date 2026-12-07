@@ -72,7 +72,7 @@ namespace EcoMeal.Api.Data
                     IssuerSigningKey = new SymmetricSecurityKey(
                         Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]!)),
                     NameClaimType = "name",
-                    RoleClaimType = "role"
+                    RoleClaimType = System.Security.Claims.ClaimTypes.Role
                 };
             });
 

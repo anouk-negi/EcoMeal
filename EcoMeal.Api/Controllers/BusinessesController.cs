@@ -1,6 +1,8 @@
 ﻿using EcoMeal.Api.Dtos;
 using EcoMeal.Api.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EcoMeal.Api.Controllers
 {
@@ -53,10 +55,74 @@ namespace EcoMeal.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddBusinessAsync([FromBody] BusinessPostDto business)
+        [Authorize(Roles = "Admin,Business")]
+        public async Task<ActionResult<BusinessGetDto>> AddBusiness([FromBody] BusinessPostDto business)
         {
-            await _businessService.AddBusinessAsync(business);
-            return Ok();
+            var ownerId = ResolveUserId();
+            if (ownerId == Guid.Empty)
+                return Unauthorized();
+
+            try
+            {
+                var created = await _businessService.AddBusinessAsync(ownerId, business);
+                return CreatedAtAction(nameof(GetBusinessById), new { id = created.ID }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Admin,Business")]
+        public async Task<ActionResult<BusinessGetDto>> UpdateBusiness(Guid id, [FromBody] BusinessPostDto business)
+        {
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty)
+                return Unauthorized();
+
+            try
+            {
+                var updated = await _businessService.UpdateBusinessAsync(id, userId, User.IsInRole("Admin"), business);
+                return updated is null ? NotFound() : Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin,Business")]
+        public async Task<IActionResult> DeleteBusiness(Guid id)
+        {
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty)
+                return Unauthorized();
+
+            try
+            {
+                var deleted = await _businessService.DeleteBusinessAsync(id, userId, User.IsInRole("Admin"));
+                return deleted ? NoContent() : NotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+        }
+
+        private Guid ResolveUserId()
+        {
+            var claimVal = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            return Guid.TryParse(claimVal, out var id) ? id : Guid.Empty;
         }
     }
 }

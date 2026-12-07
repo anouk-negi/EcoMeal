@@ -1,4 +1,5 @@
-﻿using EcoMeal.Api.Dtos;
+﻿using EcoMeal.Api.Data.Entities;
+using EcoMeal.Api.Dtos;
 
 namespace EcoMeal.Api.Services.Interfaces
 {

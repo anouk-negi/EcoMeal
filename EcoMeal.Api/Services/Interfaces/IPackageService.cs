@@ -15,5 +15,6 @@ namespace EcoMeal.Api.Services.Interfaces
         Task<PackageGetDto> CreateAsync(PackagePostDto dto);
         Task<bool> UpdateAsync(Guid id, PackagePostDto dto);
         Task<bool> DeleteAsync(Guid id);
+        Task<PackageGetDto> CreateAsync(Guid userId, bool isAdmin, PackagePostDto dto);
     }
 }

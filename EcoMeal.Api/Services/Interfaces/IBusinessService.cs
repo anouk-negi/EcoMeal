@@ -13,5 +13,7 @@ namespace EcoMeal.Api.Services.Interfaces
         Task<IEnumerable<LookupDto>> GetBusinessTypesAsync();
         Task<BusinessGetDto?> GetBusinessByIdAsync(Guid id);
         Task<BusinessGetDto> AddBusinessAsync(Guid ownerId, BusinessPostDto businessDto);
+        Task<BusinessGetDto?> UpdateBusinessAsync(Guid id, Guid userId, bool isAdmin, BusinessPostDto businessDto);
+        Task<bool> DeleteBusinessAsync(Guid id, Guid userId, bool isAdmin);
     }
 }

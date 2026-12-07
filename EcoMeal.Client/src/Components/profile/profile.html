@@ -119,9 +119,85 @@
     <!-- ========================================================= -->
     <ng-container *ngIf="isBusiness">
   <div class="header">
-    <h1>{{ profile.name }}</h1>
-    <p>{{ profile.email }} · {{ profile.businesses?.length || 0 }} businesses</p>
+  <h1>{{ profile.name }}</h1>
+  <p>{{ profile.email }} · {{ profile.businesses?.length || 0 }} businesses</p>
+</div>
+
+<p class="eco-success" *ngIf="successMessage">{{ successMessage }}</p>
+
+<div class="eco-actions-row">
+  <button type="button" class="filter-btn active" (click)="toggleBusinessForm()">
+    {{ showBusinessForm ? 'Cancel' : '+ Add business' }}
+  </button>
+</div>
+
+<section class="eco-form-panel" *ngIf="showBusinessForm">
+  <h3 class="type-heading">New business</h3>
+
+  <div class="eco-form-grid">
+    <label class="eco-field">
+      Name *
+      <input class="eco-input" type="text" maxlength="150" [(ngModel)]="businessForm.name" />
+    </label>
+
+    <label class="eco-field">
+      Business type *
+      <select class="eco-input" [(ngModel)]="businessForm.businessType">
+        <option value="">Select a type...</option>
+        <option *ngFor="let t of businessTypes" [value]="t.id">{{ t.name }}</option>
+      </select>
+    </label>
+
+    <label class="eco-field full">
+      Address *
+      <input
+        class="eco-input"
+        type="text"
+        maxlength="300"
+        placeholder="Street, number, city"
+        [(ngModel)]="businessForm.address"
+      />
+    </label>
+
+    <label class="eco-field full">
+      Description
+      <textarea class="eco-input" rows="3" maxlength="1000" [(ngModel)]="businessForm.description"></textarea>
+    </label>
+
+    <label class="eco-field full">
+      Image URL
+      <input class="eco-input" type="url" placeholder="https://..." [(ngModel)]="businessForm.imageURL" />
+    </label>
+
+    <label class="eco-field">
+      Latitude (optional)
+      <input class="eco-input" type="number" step="any" [(ngModel)]="businessForm.latitude" />
+    </label>
+
+    <label class="eco-field">
+      Longitude (optional)
+      <input class="eco-input" type="number" step="any" [(ngModel)]="businessForm.longitude" />
+    </label>
   </div>
+
+  <div class="eco-form-actions">
+    <button type="button" class="filter-btn" (click)="findLocation()">Find location from address</button>
+    <span class="eco-hint" *ngIf="locationStatus">{{ locationStatus }}</span>
+  </div>
+
+  <p class="eco-error" *ngIf="businessFormError">{{ businessFormError }}</p>
+
+  <div class="eco-form-actions">
+    <button type="button" class="filter-btn active" [disabled]="savingBusiness" (click)="saveBusiness()">
+      {{ savingBusiness ? 'Saving...' : 'Create business' }}
+    </button>
+    <button type="button" class="filter-btn" (click)="toggleBusinessForm()">Cancel</button>
+  </div>
+</section>
+
+<div class="loading-state" *ngIf="profile.businesses.length === 0">
+  You don't have any businesses yet. Add your first one above.
+</div>
 
   <ng-container *ngFor="let biz of profile.businesses">
     <div class="header" style="margin-top: 2rem; border-top: 1px solid #e5e7eb; padding-top: 1rem;">
@@ -129,6 +205,70 @@
       <p>{{ biz.address }}</p>
       <p *ngIf="biz.description">{{ biz.description }}</p>
     </div>
+
+    <div class="eco-actions-row">
+  <button type="button" class="filter-btn" (click)="togglePackageForm(biz)">
+    {{ packageFormBusinessId === biz.id ? 'Cancel' : '+ Add package' }}
+  </button>
+</div>
+
+<section class="eco-form-panel" *ngIf="packageFormBusinessId === biz.id">
+  <h3 class="type-heading">New package for {{ biz.name }}</h3>
+
+  <div class="eco-form-grid">
+    <label class="eco-field">
+      Name *
+      <input class="eco-input" type="text" maxlength="150" [(ngModel)]="packageForm.name" />
+    </label>
+
+    <label class="eco-field">
+      Package type *
+      <select class="eco-input" [(ngModel)]="packageForm.packageTypeID">
+        <option value="">Select a type...</option>
+        <option *ngFor="let t of packageTypes" [value]="t.id">{{ t.name }}</option>
+      </select>
+    </label>
+
+    <label class="eco-field">
+      Price *
+      <input class="eco-input" type="number" min="0" step="0.01" [(ngModel)]="packageForm.price" />
+    </label>
+
+    <label class="eco-field">
+      Quantity available *
+      <input class="eco-input" type="number" min="0" step="1" [(ngModel)]="packageForm.availableQuantity" />
+    </label>
+
+    <label class="eco-field">
+      Pickup start *
+      <input class="eco-input" type="datetime-local" [(ngModel)]="packageForm.pickupStart" />
+    </label>
+
+    <label class="eco-field">
+      Pickup end *
+      <input class="eco-input" type="datetime-local" [(ngModel)]="packageForm.pickupEnd" />
+    </label>
+
+    <label class="eco-field full">
+      Description
+      <textarea class="eco-input" rows="3" maxlength="1000" [(ngModel)]="packageForm.description"></textarea>
+    </label>
+
+    <label class="eco-field full">
+      Image URL
+      <input class="eco-input" type="url" placeholder="https://..." [(ngModel)]="packageForm.imageURL" />
+    </label>
+  </div>
+
+  <p class="eco-error" *ngIf="packageFormError">{{ packageFormError }}</p>
+
+  <div class="eco-form-actions">
+    <button type="button" class="filter-btn active" [disabled]="savingPackage" (click)="savePackage(biz)">
+      {{ savingPackage ? 'Saving...' : 'Add package' }}
+    </button>
+    <button type="button" class="filter-btn" (click)="togglePackageForm(biz)">Cancel</button>
+  </div>
+</section>
 
     <!-- Orders to serve -->
     <section class="type-section">

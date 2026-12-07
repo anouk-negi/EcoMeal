@@ -4,7 +4,7 @@ export interface CreatePackageRequest {
   name: string;
   description?: string | null;
   price: number;
-  availableQuantitity: number;
+  availableQuantity: number;
   pickupStart: string;
   pickupEnd: string;
   imageURL?: string | null;

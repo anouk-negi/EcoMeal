@@ -2,6 +2,7 @@
 using EcoMeal.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EcoMeal.Api.Controllers
 {
@@ -46,18 +47,27 @@ namespace EcoMeal.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles="Admin,Business")]
+        [Authorize(Roles = "Admin,Business")]
         public async Task<ActionResult<PackageGetDto>> Create([FromBody] PackagePostDto dto)
         {
+            var userId = ResolveUserId();
+            if (userId == Guid.Empty)
+                return Unauthorized();
+
             try
             {
-                var created = await _packageService.CreateAsync(dto);
+                var created = await _packageService.CreateAsync(userId, User.IsInRole("Admin"), dto);
                 return CreatedAtAction(nameof(GetById), new { id = created.ID }, created);
             }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+            catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            catch (UnauthorizedAccessException) { return Forbid(); }
+        }
+
+        private Guid ResolveUserId()
+        {
+            var claimVal = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            return Guid.TryParse(claimVal, out var id) ? id : Guid.Empty;
         }
 
         [HttpPut("{id}")]

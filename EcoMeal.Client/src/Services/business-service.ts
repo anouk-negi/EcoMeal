@@ -4,6 +4,7 @@ import { Business, BusinessFilters } from '../Models/business-model';
 import { LookupItem } from '../Models/lookup-model';
 import { catchError, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from '../app/api-config';
+import { CreateBusinessRequest } from '../Models/create-business-model';
 
 @Injectable({
   providedIn: 'root'
@@ -41,4 +42,16 @@ export class BusinessService {
   getBusinessById(id: string): Observable<Business> {
     return this.http.get<Business>(`${this.apiUrl}/${id}`);
   }
-}
+
+  createBusiness(payload: CreateBusinessRequest): Observable<Business> {
+    return this.http.post<Business>(this.apiUrl, payload);
+  }
+
+  updateBusiness(id: string, payload: CreateBusinessRequest): Observable<Business> {
+    return this.http.put<Business>(`${this.apiUrl}/${id}`, payload);
+  }
+
+  deleteBusiness(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+  }

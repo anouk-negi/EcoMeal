@@ -32,6 +32,15 @@ namespace EcoMeal.Api.Repository
                 .Where(o => o.UserID == userId && (o.Status == null || o.Status.Name != "Pending"))
                 .ToListAsync();
         }
+        public async Task<IEnumerable<Order>> GetOrdersByBusinessIdAsync(Guid businessId)
+        {
+            return await _context.Orders
+                .Include(o => o.Status)
+                .Include(o => o.Packages)
+                .Where(o => o.BusinessID == businessId)
+                .ToListAsync();
+        }
+
 
         public async Task<IEnumerable<Order>> GetBusinessIncomingOrdersAsync(Guid businessId)
         {

@@ -46,12 +46,14 @@ namespace EcoMeal.Api.Services
                 });
             }
 
+            var role = await _unitOfWork.RoleRepository.GetByIdAsync(user.RoleID);
+
             return new ProfileGetDto
             {
                 UserID = user.Id,
                 Name = user.Name,
                 Email = user.Email,
-                RoleName = businessProfiles.Count > 0 ? "Business" : "Customer",
+                RoleName = role?.Name ?? (businessProfiles.Count > 0 ? "Business" : "Customer"),
                 CustomerPastOrders = customerOrders.Select(MapToOrderGetDto).ToList(),
                 Businesses = businessProfiles
             };

@@ -162,6 +162,91 @@ namespace EcoMeal.Api.Services
             };
         }
 
+        public async Task<BusinessGetDto?> UpdateBusinessAsync(
+    Guid id, Guid userId, bool isAdmin, BusinessPostDto businessDto)
+        {
+            var business = await _businessRepository.GetByIdAsync(id);
+            if (business is null)
+                return null;
+
+            EnsureCanManage(business, userId, isAdmin);
+
+            var type = await _businessTypeRepository.GetByIdAsync(businessDto.BusinessType)
+                ?? throw new ArgumentException("Selected business type does not exist.");
+
+            business.BusinessTypeID = type.ID;
+            business.Name = businessDto.Name!.Trim();
+            business.Description = businessDto.Description?.Trim();
+            business.Address = businessDto.Address!.Trim();
+            business.ImageURL = string.IsNullOrWhiteSpace(businessDto.ImageURL) ? null : businessDto.ImageURL.Trim();
+            business.Latitude = businessDto.Latitude;
+            business.Longitude = businessDto.Longitude;
+
+            // Entity is already tracked by the shared DbContext, so saving is enough.
+            await _unitOfWork.Save();
+
+            return new BusinessGetDto
+            {
+                ID = business.ID,
+                Name = business.Name,
+                Description = business.Description,
+                Address = business.Address,
+                ImageURL = business.ImageURL,
+                BusinessTypeID = business.BusinessTypeID,
+                BusinessTypeName = type.Name,
+                Latitude = business.Latitude,
+                Longitude = business.Longitude
+            };
+        }
+
+        public async Task<bool> DeleteBusinessAsync(Guid id, Guid userId, bool isAdmin)
+        {
+            var business = await _businessRepository.GetByIdAsync(id);
+            if (business is null)
+                return false;
+
+            EnsureCanManage(business, userId, isAdmin);
+
+            var orders = (await _unitOfWork.OrderRepository.GetOrdersByBusinessIdAsync(id)).ToList();
+
+            // Placed/past orders are history and aren't cascaded by the database, so refuse.
+            var placedOrders = orders
+                .Where(o => !string.Equals(o.Status?.Name, "Pending", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (placedOrders.Count > 0)
+                throw new InvalidOperationException(
+                    "This business has placed or past orders and cannot be deleted. " +
+                    "Complete or cancel its orders first, or remove its packages instead.");
+
+            // "Pending" orders are just customers' carts: remove them with the business.
+            foreach (var cart in orders)
+            {
+                foreach (var line in cart.Packages.ToList())
+                    await _unitOfWork.OrderPackageRepository.Delete(line);
+
+                await _unitOfWork.OrderRepository.Delete(cart);
+            }
+
+            var packages = (await _packageRepository.GetAllAsync())
+                .Where(p => p.BusinessID == id)
+                .ToList();
+
+            foreach (var package in packages)
+                await _packageRepository.Delete(package);
+
+            await _businessRepository.Delete(business);
+            await _unitOfWork.Save();
+
+            return true;
+        }
+
+        private static void EnsureCanManage(Business business, Guid userId, bool isAdmin)
+        {
+            if (!isAdmin && business.OwnerID != userId)
+                throw new UnauthorizedAccessException("You can only manage your own businesses.");
+        }
+
         private static bool ContainsText(string? source, string term) =>
            source != null && source.Contains(term, StringComparison.OrdinalIgnoreCase);
     }

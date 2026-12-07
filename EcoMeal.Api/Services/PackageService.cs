@@ -161,7 +161,45 @@ namespace EcoMeal.Api.Services
                 ImageURL = p.ImageURL
             };
 
+        public async Task<PackageGetDto> CreateAsync(Guid userId, bool isAdmin, PackagePostDto dto)
+        {
+            if (dto.PickupEnd <= dto.PickupStart)
+                throw new ArgumentException("PickupEnd must be later than PickupStart.");
+
+            if (dto.PickupEnd <= DateTime.UtcNow)
+                throw new ArgumentException("PickupEnd must be in the future.");
+
+            var business = await _unitOfWork.BusinessRepository.GetByIdAsync(dto.BusinessID)
+                ?? throw new KeyNotFoundException("Business not found.");
+
+            if (!isAdmin && business.OwnerID != userId)
+                throw new UnauthorizedAccessException("You can only add packages to your own businesses.");
+
+            var packageType = await _unitOfWork.PackageTypeRepository.GetByIdAsync(dto.PackageTypeID)
+                ?? throw new ArgumentException("Selected package type does not exist.");
+
+            var entity = new Package
+            {
+                ID = Guid.NewGuid(),
+                BusinessID = business.ID,
+                PackageTypeID = packageType.ID,
+                Name = dto.Name,
+                Description = dto.Description,
+                Price = dto.Price,
+                AvailableQuantity = dto.AvailableQuantity,
+                PickupStart = dto.PickupStart,
+                PickupEnd = dto.PickupEnd,
+                ImageURL = string.IsNullOrWhiteSpace(dto.ImageURL) ? null : dto.ImageURL
+            };
+
+            await _unitOfWork.PackageRepository.AddAsync(entity);
+            await _unitOfWork.Save();
+
+            return MapToGetDto(entity, business.Name, packageType.Name);
+        }
+
+
         private static bool ContainsText(string? source, string term) =>
-    source != null && source.Contains(term, StringComparison.OrdinalIgnoreCase);
+            source != null && source.Contains(term, StringComparison.OrdinalIgnoreCase);
     }
 }
